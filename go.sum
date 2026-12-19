@@ -39,8 +39,8 @@ github.com/nicksnyder/go-i18n/v2 v2.3.0 h1:2NPsCsNFCVd7i+Su0xYsBrIhS3bE2XMv5gNTf
 github.com/nicksnyder/go-i18n/v2 v2.3.0/go.mod h1:nxYSZE9M0bf3Y70gPQjN9ha7XNHX7gMc814+6wVyEI4=
 github.com/nikoksr/notify v0.41.0 h1:4LGE41GpWdHX5M3Xo6DlWRwS2WLDbOq1Rk7IzY4vjmQ=
 github.com/nikoksr/notify v0.41.0/go.mod h1:FoE0UVPeopz1Vy5nm9vQZ+JVmYjEIjQgbFstbkw+cRE=
-github.com/oscar-martin/rfactor2telegrambot v1.4.0 h1:AMeUaoW2RkEtPODRMBsM+FT1pYPrzaMIISih2ARHhpg=
-github.com/oscar-martin/rfactor2telegrambot v1.4.0/go.mod h1:eerUYD1i16MWrR7he/Vi5OMUXVq3JxG3qkBuxclf49s=
+github.com/oscar-martin/rfactor2telegrambot v1.5.0 h1:pU3KVKY+AB6/sVGCcOjiBmRzKOgsLoR0qLbZk1sP2uw=
+github.com/oscar-martin/rfactor2telegrambot v1.5.0/go.mod h1:eerUYD1i16MWrR7he/Vi5OMUXVq3JxG3qkBuxclf49s=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
 github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINEl0=
 github.com/pkg/profile v1.6.0/go.mod h1:qBsxPvzyUincmltOk6iyRVxHYg4adc0OFOv72ZdLa18=

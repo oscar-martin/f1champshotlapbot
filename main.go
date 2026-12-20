@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"f1champshotlapsbot/pkg/apps"
 	"f1champshotlapsbot/pkg/apps/mainapp"
@@ -36,6 +37,12 @@ const (
 	EnvLiveMapDomain    = "LIVEMAP_DOMAIN"
 	EnvWebServerAddress = "WEBSERVER_ADDRESS"
 )
+
+// activeEsJSON holds the Spanish translations, embedded so the binary
+// does not depend on the directory it is started from.
+//
+//go:embed active.es.json
+var activeEsJSON []byte
 
 var (
 	domain        = ""
@@ -117,7 +124,7 @@ func main() {
 
 	bundle := i18n.NewBundle(language.English)
 	bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
-	bundle.MustLoadMessageFile("active.es.json")
+	bundle.MustParseMessageFileBytes(activeEsJSON, "active.es.json")
 	loc := i18n.NewLocalizer(bundle, "es")
 
 	exitChan := make(chan bool)

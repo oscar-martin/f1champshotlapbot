@@ -6,12 +6,9 @@ import (
 	"encoding/json"
 	"f1champshotlapsbot/pkg/apps"
 	"f1champshotlapsbot/pkg/apps/mainapp"
-	"flag"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -22,8 +19,6 @@ import (
 	"github.com/oscar-martin/rfactor2telegrambot/pkg/settings"
 	"github.com/oscar-martin/rfactor2telegrambot/pkg/webserver"
 	"golang.org/x/text/language"
-
-	_ "net/http/pprof"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -45,62 +40,17 @@ const (
 var activeEsJSON []byte
 
 var (
-	domain        = ""
-	liveMapDomain = ""
-	bot           *tgbotapi.BotAPI
-	app           apps.Accepter
+	bot *tgbotapi.BotAPI
+	app apps.Accepter
 )
 
-var cpuprofile = flag.String("cpuprofile", "", "write cpu profile to `file`")
-var memprofile = flag.String("memprofile", "", "write memory profile to `file`")
-
 func main() {
-	// flag.Parse()
-	// if *cpuprofile != "" {
-	// 	f, err := os.Create(*cpuprofile)
-	// 	if err != nil {
-	// 		log.Fatal("could not create CPU profile: ", err)
-	// 	}
-	// 	defer f.Close() // error handling omitted for example
-	// 	if err := pprof.StartCPUProfile(f); err != nil {
-	// 		log.Fatal("could not start CPU profile: ", err)
-	// 	}
-	// 	defer pprof.StopCPUProfile()
-	// }
-
-	// go func() {
-	// 	_ = http.ListenAndServe("0.0.0.0:8081", nil)
-	// }()
-
-	var err error
-	// get token from env
-	token := os.Getenv(EnvTelegramToken)
-	if token == "" {
-		log.Fatalf("%s is not set", EnvTelegramToken)
-	}
-	domain = os.Getenv(EnvHotlapsDomain)
-	if domain == "" {
-		log.Fatalf("%s is not set", EnvHotlapsDomain)
-	}
-	domain = strings.TrimRight(domain, "/")
-
-	liveMapDomain = os.Getenv(EnvLiveMapDomain)
-	if liveMapDomain == "" {
-		log.Fatalf("%s is not set", EnvLiveMapDomain)
-	}
-	liveMapDomain = strings.TrimRight(liveMapDomain, "/")
-
-	rf2Servers := os.Getenv(EnvServers)
-	if rf2Servers == "" {
-		log.Fatalf("%s is not set", EnvServers)
+	cfg, err := loadConfig(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	var webServerAddr = ":8080"
-	if os.Getenv(EnvWebServerAddress) != "" {
-		webServerAddr = os.Getenv(EnvWebServerAddress)
-	}
-
-	bot, err = tgbotapi.NewBotAPI(token)
+	bot, err = tgbotapi.NewBotAPI(cfg.Token)
 	if err != nil {
 		// Abort if something is wrong
 		log.Panic(err)
@@ -140,10 +90,7 @@ func main() {
 	go nm.Start(exitChan)
 
 	// build the main app
-	ss, err := createServers(rf2Servers, liveMapDomain)
-	if err != nil {
-		log.Fatalf("Error creating servers: %s", err.Error())
-	}
+	ss := cfg.servers()
 	ws := webserver.NewManager()
 	sm, err := servers.NewManager(ctx, bot, ss, ws, loc)
 	if err != nil {
@@ -151,14 +98,14 @@ func main() {
 	}
 	// ws.Debug()
 
-	app, err = mainapp.NewMainApp(ctx, bot, domain, ss, exitChan, refreshHotlapsTicker, settings, loc)
+	app, err = mainapp.NewMainApp(ctx, bot, cfg.APIDomain, ss, exitChan, refreshHotlapsTicker, settings, loc)
 	if err != nil {
 		log.Fatalf("Error creating main app: %s", err.Error())
 	}
 
 	// start syncing once the apps are created
 	go sm.Sync(refreshServersTicker, exitChan)
-	go ws.Serve(webServerAddr)
+	go ws.Serve(cfg.WebServerAddr)
 
 	// Tell the user the bot is online
 	log.Println("Start listening for updates. Press Ctrl-C to stop it")
@@ -176,32 +123,6 @@ func main() {
 	settings.Close()
 
 	cancel()
-
-	// if *memprofile != "" {
-	// 	f, err := os.Create(*memprofile)
-	// 	if err != nil {
-	// 		log.Fatal("could not create memory profile: ", err)
-	// 	}
-	// 	defer f.Close() // error handling omitted for example
-	// 	runtime.GC()    // get up-to-date statistics
-	// 	if err := pprof.WriteHeapProfile(f); err != nil {
-	// 		log.Fatal("could not write memory profile: ", err)
-	// 	}
-	// }
-}
-
-func createServers(rf2Servers, domain string) ([]servers.Server, error) {
-	serversStr := strings.Split(rf2Servers, ";")
-	ss := []servers.Server{}
-	for _, serverStr := range serversStr {
-		serverData := strings.Split(serverStr, ",")
-		if len(serverData) != 2 {
-			return nil, fmt.Errorf("Invalid server data: %s", serverStr)
-		}
-		server := servers.NewServer(serverData[0], serverData[1], domain)
-		ss = append(ss, server)
-	}
-	return ss, nil
 }
 
 func receiveUpdates(ctx context.Context, updates tgbotapi.UpdatesChannel) {
